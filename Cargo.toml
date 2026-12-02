@@ -24,6 +24,10 @@ proptest = { version = "1.11.0", default-features = false, features = ["std"] }
 name = "keria_api"
 harness = false
 
+[[bench]]
+name = "requests"
+harness = false
+
 [lints.rust]
 unsafe_code = "forbid"
 missing_docs = "warn"
