@@ -14,7 +14,7 @@ exclude = [".github/", "deny.toml", "rustfmt.toml", "rust-toolchain.toml", ".git
 
 [dependencies]
 serde = { version = "1.0.228", features = ["derive"] }
-serde_json = { version = "1.0.151", default-features = false, features = ["std"] }
+serde_json = { version = "1.0.151", default-features = false, features = ["raw_value", "std"] }
 
 [dev-dependencies]
 criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
@@ -22,6 +22,10 @@ proptest = { version = "1.11.0", default-features = false, features = ["std"] }
 
 [[bench]]
 name = "keria_api"
+harness = false
+
+[[bench]]
+name = "requests"
 harness = false
 
 [lints.rust]
