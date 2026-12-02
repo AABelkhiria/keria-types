@@ -92,6 +92,7 @@ pub mod identifier;
 pub mod key_state;
 pub mod message;
 pub mod operation;
+pub mod request;
 
 pub use contact::{
     AgentConfig, AidRecord, Challenge, Contact, EndRole, GroupMember, MemberEnds, Notification, NotificationData, Oobi,
