@@ -20,6 +20,7 @@ Everything lives under `api`:
 | `key_state` | Key states and the agent's controller record |
 | `message` | KERI and ACDC messages: key events, exchange, reply and registry messages, ACDC records, schemas, seals and thresholds |
 | `operation` | Long-running operations and their metadata |
+| `request` | Request bodies an agent reads, with events kept as the JSON text that arrived |
 
 Decoding is bounded: `from_json_slice` refuses a document above `MAX_DOCUMENT_BYTES` (4 MiB) before
 parsing. Unknown object fields are ignored, except where the schema declares open fields, which are
@@ -73,10 +74,15 @@ commit `91a04a5`, with the TypeScript compiler's verdict on 82 documents. The te
 types against it and allow 14 recorded differences. It will be replaced by fixtures derived from
 KERIA and keripy.
 
+`fixtures/requests-signify-ts/v1.json` holds the 143 request bodies signify-ts sends, and
+`fixtures/requests-keria/v1.json` holds what KERIA 0.4.1 answers to 575 variants of a request body.
+The request records are checked against both. Each directory's README says how to regenerate it.
+
 ## Fuzzing
 
 ```bash
 cargo +nightly fuzz run keria_api
+cargo +nightly fuzz run requests
 ```
 
 ## License

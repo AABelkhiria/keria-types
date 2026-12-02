@@ -3,6 +3,19 @@
 > Following [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 > and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1] - 2026-12-02
+
+### Added
+
+- `api::request`, the request bodies a KERIA agent reads: boot, passcode rotation, identifier creation and
+  events, end roles, OOBIs, key state queries, registries, credentials, exchanges, IPEX, groups, delegation,
+  challenges and contacts.
+- `request::RawEvent`, an event kept as the JSON text that arrived, so a SAID and signatures are checked
+  against the bytes the client sent.
+- `request::KeeperParams` with `SaltyParams`, `RandyParams`, `GroupParams` and `ExternParams`, the key-manager
+  blocks of a request. `SaltyParams` writes `sxlt` first, as a key manager does.
+- `request::ListRange`, which reads a `Range` header for an identifier or notification list as KERIA does.
+
 ## [0.2.0] - 2026-11-01
 
 ### Added
