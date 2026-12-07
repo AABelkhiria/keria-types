@@ -26,8 +26,7 @@ pub enum ApiError {
     /// An identifier record names more than one key-manager state.
     ///
     /// The schema's union admits exactly one; two would leave which algorithm holds the keys
-    /// undecided. The reference's own excess-property check refuses this too, while its runtime
-    /// accepts it and reads whichever field the caller happens to look at.
+    /// undecided.
     AmbiguousKeyManagerState {
         /// The two state names found, in schema order.
         names: [&'static str; 2],

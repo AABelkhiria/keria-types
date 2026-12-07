@@ -71,8 +71,7 @@ cargo deny check
 
 `fixtures/types-keria-api/v1.json` is a frozen snapshot of the types as signify-ts declared them at
 commit `91a04a5`, with the TypeScript compiler's verdict on 82 documents. The tests check the Rust
-types against it and allow 14 recorded differences. It will be replaced by fixtures derived from
-KERIA and keripy.
+types against it. It will be replaced by fixtures derived from KERIA and keripy.
 
 `fixtures/requests-signify-ts/v1.json` holds the 143 request bodies signify-ts sends, and
 `fixtures/requests-keria/v1.json` holds what KERIA 0.4.1 answers to 575 variants of a request body.

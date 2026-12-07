@@ -7,10 +7,9 @@
 //!
 //! # Message type and the `t` field
 //!
-//! The upstream schema types every message's `t` as a bare `string`, so nothing stops a document
-//! labelled `ICP_V_1` from carrying `"t": "rot"`. Here the Rust type *is* the ilk: each record
-//! carries a marker whose only value is that record's own ilk, so the mismatch cannot be built and
-//! cannot be decoded. [`KeyEvent`] chooses its variant from the same field.
+//! The Rust type *is* the ilk: each record carries a marker whose only value is that record's own
+//! ilk, so a mismatch cannot be built and cannot be decoded. [`KeyEvent`] chooses its variant from
+//! the same field.
 //!
 //! # Protocol versions
 //!
@@ -102,7 +101,7 @@ ilk_marker!(BackedIssuanceIlk, "bis", "TEL backed credential issuance, ilk `bis`
 /// A signing, rotation, or witness threshold as a KERI message spells it.
 ///
 /// A threshold is a single value such as `"1"` or `"1/2"`, one clause of weights, or several
-/// clauses. This one type covers key events and key states, whose schema declares fewer forms.
+/// clauses. This one type covers key events and key states.
 /// Weights stay as written: reducing a rational and deciding whether a threshold is satisfied is
 /// `keri_protocol::threshold`, which does not yet read nested weights.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -129,7 +128,7 @@ pub enum ThresholdWeight {
 /// A group of keys that adds its weight to a clause only when its own weights sum to 1.
 ///
 /// `[{"1/2": ["1/2", "1/2", "1/2"]}, "1/2"]` covers four keys and requires any two of the first
-/// three plus the fourth. keripy writes these, although KERIA's schema declares only strings.
+/// three plus the fourth.
 ///
 /// The wire form is an object with exactly one key, the group's weight.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -435,12 +434,7 @@ pub struct RotationRecord<K = RotationIlk> {
     pub next_key_digests: Vec<String>,
     /// Witness threshold, wire label `bt`.
     ///
-    /// **This field's JSON type depends on its value.** The generated schema types it a string and
-    /// an inception writes one, but `eventing.ts`'s `rotate` defaults `intive` to `true` and then
-    /// writes `bt: _toad` — a bare **number** — whenever the threshold is non-zero and fits in
-    /// thirty-two bits, falling back to `_toad.toString(16)` only at zero. So a rotation of the
-    /// same identifier whose inception carried `"bt":"3"` carries `"bt":3`. Both are read here and
-    /// both are kept as the text that arrived.
+    /// Text or a bare JSON number; both are read and kept as the text that arrived.
     #[serde(rename = "bt", deserialize_with = "deserialize_witness_threshold")]
     pub witness_threshold: String,
     /// Witness prefixes cut by this rotation, wire label `br`.
@@ -671,8 +665,6 @@ pub const REVOCATION_ILKS: &[&str] = &[RevocationIlk::TEXT, BackedRevocationIlk:
 /// The `t` field chooses the variant: `rev` describes a registry with no backers, whose event names
 /// the registry in `ri`, while `brv` describes a backed one, whose event names it in `ra`. Decoding
 /// refuses any other `t`.
-///
-/// keripy writes `ra` rather than `ri` on a backed revocation, although KERIA's schema requires `ri`.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum RevocationEvent {
     /// A revocation in a registry with no backers.
@@ -857,12 +849,7 @@ impl Serialize for KeyEvent {
 
 /// Reads a witness threshold written either as text or as a bare number.
 ///
-/// The reference's `rotate` chooses between the two by value — see [`RotationRecord`] — so a
-/// reader that accepts only one of them cannot decode half the rotations the reference emits. The
-/// number is rendered as the decimal it was written as rather than converted to hexadecimal,
-/// because what a number on the wire *means* is still an open question: an
-/// inception's `bt` is hexadecimal text and a rotation's is a decimal number, and the two are the
-/// same field.
+/// The number is rendered as the decimal it was written as rather than converted to hexadecimal.
 fn deserialize_witness_threshold<'de, D: Deserializer<'de>>(deserializer: D) -> Result<String, D::Error> {
     struct TextOrNumber;
 
@@ -926,14 +913,13 @@ pub struct KeyEventRecord {
 
 #[cfg(test)]
 mod tests {
-    /// One rotation whose `bt` is a bare number, which is what `rotate` writes for a non-zero
-    /// threshold, and one whose `bt` is text, which is what it writes at zero.
+    /// One rotation whose `bt` is a bare number, and one whose `bt` is text.
     const ROTATION: &str = r#"{"v":"KERI10JSON000_","t":"rot","d":"EROT","i":"EGRP","s":"1","p":"EICP","kt":"2","k":["DAA"],"nt":"2","n":["EAA"],"bt":3,"br":[],"ba":[],"a":[]}"#;
     const ROTATION_AT_ZERO: &str = r#"{"v":"KERI10JSON000_","t":"rot","d":"EROT","i":"EGRP","s":"1","p":"EICP","kt":"2","k":["DAA"],"nt":"2","n":["EAA"],"bt":"0","br":[],"ba":[],"a":[]}"#;
 
     #[test]
     fn a_rotation_threshold_reads_as_a_number_or_as_text() -> Result<(), Box<dyn Error>> {
-        // The reference emits both, choosing by value, so both must decode.
+        // Both must decode.
         let numeric: RotationRecord = serde_json::from_str(ROTATION)?;
         assert_eq!(numeric.witness_threshold, "3");
         let text: RotationRecord = serde_json::from_str(ROTATION_AT_ZERO)?;
@@ -943,12 +929,11 @@ mod tests {
 
     #[test]
     fn a_rotation_threshold_is_kept_as_the_text_it_arrived_as() -> Result<(), Box<dyn Error>> {
-        // A number is rendered as the decimal it was written as, not converted: what a rotation's
-        // `bt` means is the open question, and rewriting it here would hide the disagreement.
+        // A number is rendered as the decimal it was written as, not converted.
         let numeric: RotationRecord = serde_json::from_str(ROTATION)?;
         let re_encoded = serde_json::to_string(&numeric)?;
         assert!(re_encoded.contains(r#""bt":"3""#));
-        // Which round trips, because a string is what the schema declares.
+        // Which round trips.
         let again: RotationRecord = serde_json::from_str(&re_encoded)?;
         assert_eq!(again.witness_threshold, numeric.witness_threshold);
         Ok(())
@@ -967,7 +952,7 @@ mod tests {
 
     #[test]
     fn an_inception_and_its_rotation_disagree_about_one_fields_type() -> Result<(), Box<dyn Error>> {
-        // The finding, stated as a test: the same label, the same identifier, two JSON types.
+        // The same label, the same identifier, two JSON types.
         let inception = r#"{"v":"KERI10JSON000_","t":"icp","d":"EICP","i":"EGRP","s":"0","kt":"2","k":["DAA"],"nt":"2","n":["EAA"],"bt":"3","b":[],"c":[],"a":[]}"#;
         let incepted: InceptionRecord = serde_json::from_str(inception)?;
         let rotated: RotationRecord = serde_json::from_str(ROTATION)?;

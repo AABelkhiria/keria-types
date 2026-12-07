@@ -78,8 +78,6 @@ pub const ISSUANCE_ILKS: &[&str] = &[IssuanceIlk::TEXT, BackedIssuanceIlk::TEXT]
 /// The `t` field chooses the variant: `iss` describes a registry with no backers, whose event names
 /// the registry in `ri`, while `bis` describes a backed one, whose event names it in `ii` and adds
 /// `ra`. Decoding refuses any other `t`.
-///
-/// KERIA sends `ii` and `ra` on a backed issuance, although its schema declares `ri`.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum IssuanceEvent {
     /// An issuance in a registry with no backers.
@@ -176,7 +174,7 @@ pub enum BackedCredentialStatus {
 
 /// Where a TEL event is anchored in the issuer's key event log.
 ///
-/// KERIA writes `s` as a JSON number here, although its schema declares a string.
+/// `s` is a JSON number; a string is not accepted.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct StatusAnchor {
     /// Sequence number of the anchoring event, wire label `s`.

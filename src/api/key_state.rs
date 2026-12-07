@@ -33,9 +33,7 @@ pub struct EstablishmentState {
 /// name is used here.
 ///
 /// The sequence number, first-seen ordinal, and witness threshold stay as text. KERI writes them as
-/// lowercase hexadecimal, but the pinned upstream tests declare key states whose `s`, `f`, `bt`, and
-/// `kt` are the empty string, so narrowing them to an integer here would refuse a document the
-/// reference accepts. Parsing them is `keri_cesr::number`.
+/// lowercase hexadecimal; parsing them is `keri_cesr::number`.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 pub struct KeyState {
     /// Protocol version as `[major, minor]`, wire label `vn`.
@@ -97,8 +95,7 @@ pub struct KeyState {
 impl KeyState {
     /// Returns the delegator prefix, or `None` when this identifier is not delegated.
     ///
-    /// KERIA writes an empty string rather than omitting the field, which is easy to mistake for a
-    /// prefix.
+    /// The wire form is an empty string, not an absent field.
     #[must_use]
     pub fn delegator(&self) -> Option<&str> {
         (!self.delegator.is_empty()).then_some(self.delegator.as_str())
@@ -113,9 +110,9 @@ pub struct Controller {
     /// The establishment event that produced it.
     ///
     /// The schema admits an inception, rotation, delegated inception, or delegated rotation here
-    /// but not an interaction. That constraint is not enforced: an interaction reaching this field
-    /// would be a KERIA defect, and refusing it would leave a client unable to read the rest of its
-    /// own agent state. Callers that care check [`KeyEvent::is_establishment`].
+    /// but not an interaction. That constraint is not enforced: refusing an interaction would leave
+    /// a client unable to read the rest of its own agent state. Callers that care check
+    /// [`KeyEvent::is_establishment`].
     pub ee: KeyEvent,
 }
 
@@ -168,8 +165,7 @@ mod tests {
 
     #[test]
     fn the_empty_numeric_fields_of_the_pinned_registry_test_are_accepted() -> Result<(), Box<dyn Error>> {
-        // `test/app/registry.test.ts` declares this literal as a `KeyState`, and its `s`, `f`,
-        // `bt`, `kt`, and `nt` are all empty. Narrowing them to integers would refuse it.
+        // Most text fields are empty; narrowing them to integers would refuse the document.
         let document = r#"{"s":"0","d":"a digest","i":"","p":"","f":"","dt":"","et":"","kt":"","k":[],"nt":"","n":[],"bt":"","b":[],"c":[],"ee":{"s":"","d":"","br":[],"ba":[]},"di":""}"#;
         let state: KeyState = serde_json::from_str(document)?;
         assert_eq!(state.version, None);

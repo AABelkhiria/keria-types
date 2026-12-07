@@ -7,17 +7,13 @@
 //! - `src/keri/core/keyState.ts`, which renames a subset of those schemas and narrows two of them
 //!   by hand.
 //!
-//! The generated TypeScript is the pinned artifact this port is verified against. The `OpenAPI`
-//! document it came from is *not* checked in anywhere upstream — the generator fetches it from
-//! `http://localhost:3902/spec.yaml`, a live agent — so regeneration from the original source is
-//! not reproducible from the pinned checkout. These Rust records are therefore curated against the
-//! generated TypeScript, and `fixtures/types-keria-api/v1.json` pins that file's exact structure,
-//! extracted from it by the TypeScript compiler, so a drift becomes a failing test rather than a
-//! silent incompatibility.
+//! The generated TypeScript is the pinned artifact this port is verified against, and
+//! `fixtures/types-keria-api/v1.json` pins that file's exact structure, extracted from it by the
+//! TypeScript compiler, so a drift becomes a failing test rather than a silent incompatibility.
 //!
 //! # Seals and anchors
 //!
-//! KERIA names an anchored event in several shapes, and the schema does not always say which:
+//! KERIA names an anchored event in several shapes:
 //!
 //! | Type | Wire shape | Where |
 //! |---|---|---|
@@ -53,11 +49,7 @@
 //!
 //! # Forward compatibility
 //!
-//! KERIA is developed alongside signify, and its `OpenAPI` document changes without a version
-//! negotiation. The reference tolerates that by not validating at all: every response body reaches
-//! application code through an unchecked `await res.json()` cast, so an unknown field is retained
-//! and ignored and an unknown enum value is simply the string the agent sent. This crate keeps the
-//! useful half of that behavior and drops the unsafe half:
+//! A newer agent may send fields and values this crate does not know:
 //!
 //! - **Unknown object fields are ignored** on every record, so a newer agent adding a field does
 //!   not break an older client. Where the schema itself declares an index signature — the ACDC
@@ -69,8 +61,7 @@
 //!   [`RevocationEvent`], [`RegistryEventKind`], [`UnbackedCredentialStatus`],
 //!   [`BackedCredentialStatus`], and [`KeyTier`].
 //! - **An open registry keeps an escape hatch.** [`Role`] carries the nine roles the schema names
-//!   plus [`Role::Other`], because the KERI role registry is extensible and the schema itself types
-//!   an end role's `role` as a bare string while typing an OOBI's as an enum.
+//!   plus [`Role::Other`], because the KERI role registry is extensible.
 //!
 //! # Bytes and field order
 //!

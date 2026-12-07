@@ -4,23 +4,17 @@
 //! witness receipts, waiting for a delegator's approval — with an *operation*: a named handle whose
 //! state a client polls. The schema spells each of the fourteen operation families as three
 //! interchangeable objects, `Pending…`, `Completed…`, and `Failed…`, distinguished by a `done`
-//! constant and by whether a `response` or an `error` is present: forty-two types describing one
-//! shape.
+//! constant and by whether a `response` or an `error` is present.
 //!
 //! Here that shape is [`Operation<M, R>`], whose [`OperationOutcome`] makes the three states a
 //! `match`. The fourteen families are type aliases fixing the metadata and response types.
 //!
 //! # Why there is no single decodable `Operation`
 //!
-//! The schema also declares a union of all fourteen families, and upstream types both
-//! `Operations.get` and `Operations.list` as returning it. That union has no runtime discriminant:
-//! four families share `{pre, sn}` metadata and several share a response shape, and TypeScript
-//! never checks — every response body reaches application code through an unchecked
-//! `await res.json()` cast, so the declared type is a claim about what the caller asked for, not
-//! something the document proves.
+//! The schema also declares a union of all fourteen families. That union has no runtime
+//! discriminant: four families share `{pre, sn}` metadata and several share a response shape.
 //!
-//! Rust cannot honestly reproduce that as one decodable type, so it does what upstream's callers
-//! effectively do: the caller names the family. [`UntypedOperation`] decodes the envelope with the
+//! The caller therefore names the family. [`UntypedOperation`] decodes the envelope with the
 //! metadata and response left as JSON for a caller that does not yet know, and
 //! [`UntypedOperation::into_typed`] narrows it once it does.
 
@@ -223,7 +217,7 @@ impl<'de, M: Deserialize<'de>, R: Deserialize<'de>> Deserialize<'de> for Operati
 /// One operation whose metadata and response have not yet been given a type.
 ///
 /// This is what a caller decodes when it polls `/operations` without knowing the family, and it is
-/// the closest honest equivalent of the schema's fourteen-way `Operation` union. Narrow it with
+/// the equivalent of the schema's fourteen-way `Operation` union. Narrow it with
 /// [`UntypedOperation::into_typed`].
 pub type UntypedOperation = Operation<Value, Value>;
 
@@ -256,7 +250,7 @@ impl UntypedOperation {
 /// Metadata naming a position in a key event log.
 ///
 /// The schema spells this shape once per family, with identical fields. The aliases below name it
-/// for the three families KERIA sends it on: witness, delegation and group.
+/// for three families: witness, delegation and group.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct LogPositionMetadata {
     /// Identifier prefix whose log is being waited on.
@@ -273,8 +267,6 @@ pub type DelegationMetadata = LogPositionMetadata;
 pub type GroupMetadata = LogPositionMetadata;
 
 /// Metadata of an operation waiting for an event to be submitted to witnesses.
-///
-/// KERIA writes `alias` here, although its schema declares `pre`.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct SubmitMetadata {
     /// Name of the identifier whose event is being submitted.
@@ -292,8 +284,8 @@ pub struct OobiMetadata {
 
 /// What an OOBI operation returns when it completes.
 ///
-/// KERIA also answers `{oobi}`, although its schema declares only a key state. The two share no
-/// required field, so the shapes cannot be mistaken for each other.
+/// A key state, or `{oobi}` alone. The two share no required field, so the shapes cannot be
+/// mistaken for each other.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(untagged)]
 #[non_exhaustive]
@@ -327,16 +319,9 @@ impl ResolvedOobi {
 
 /// A sequence number as an agent echoed it back.
 ///
-/// A query's metadata is not the agent's own description of what it is doing: KERIA copies the
-/// request's `sn` into it verbatim, so the spelling that comes back is the *caller's*. That makes
-/// the field's JSON type whatever the caller sent, and the two sources disagree about what that
-/// is — the reference's generated schema declares `QueryMetadata.sn` a `number`, while its own
-/// `query(pre, sn?: string, …)` can only ever send a string, and a live KERIA 1.0.1 returns the
-/// string it was given (`"metadata": {"pre": "EEbP…", "sn": "a"}`).
-///
-/// Typing this as `u64` alone made every live query response undecodable. Both spellings are
-/// accepted, and neither is rewritten into the other, so what an agent sent can be read back
-/// exactly as it was written.
+/// The agent copies the request's `sn` into a query's metadata verbatim, so the spelling that
+/// comes back is the caller's. A string and a number are both accepted, and neither is rewritten
+/// into the other.
 ///
 /// No numeric accessor is offered for [`Self::Text`]: the base of an echoed string is the
 /// caller's choice, not something this type can recover. See signify-rs's
@@ -344,9 +329,9 @@ impl ResolvedOobi {
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum EchoedSequence {
-    /// A JSON string, which is what a live KERIA returns.
+    /// A JSON string.
     Text(String),
-    /// A JSON number, which is what the reference's generated schema declares.
+    /// A JSON number.
     Number(u64),
 }
 
@@ -364,18 +349,13 @@ impl EchoedSequence {
 /// An anchor as an agent echoed it back.
 ///
 /// A key-state query's metadata is the caller's own request copied verbatim, exactly as
-/// [`EchoedSequence`] records for `sn`. A query **by anchor** sends the caller's seal — `{i, s,
-/// d}`, which is what `KeyStateQuery` builds and the reference's own `singlesig-dip` integration
-/// case passes — and a live KERIA 1.0.1 echoes that seal back unchanged, while the reference's
-/// generated schema spells an anchor `{pre, sn, d}`.
-/// Typing the field as [`Anchor`] alone made every live anchor-query answer undecodable — found
-/// with the first anchor query driven against a live deployment. Both
-/// shapes are accepted and neither is rewritten into the other; they are disjoint, since one
-/// requires `pre` and `sn` and the other requires `s`.
+/// [`EchoedSequence`] records for `sn`, so a query by anchor returns the caller's `{i, s, d}`
+/// seal. That and `{pre, sn, d}` are both accepted and neither is rewritten into the other; they
+/// are disjoint, since one requires `pre` and `sn` and the other requires `s`.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum EchoedAnchor {
-    /// The `{pre, sn, d}` shape the reference's schema declares.
+    /// The `{pre, sn, d}` shape.
     Anchor(Anchor),
     /// The caller's own `{i, s, d}` seal, echoed back verbatim.
     Seal(Seal),
@@ -385,8 +365,7 @@ pub enum EchoedAnchor {
 ///
 /// The agent copies the request into this record verbatim, so exactly the fields the caller sent
 /// come back: a sequence query carries `sn` and no `anchor`, an anchor query carries `anchor` and
-/// **no `sn`** — which is why both are optional, found live when a required `sn` refused the
-/// first anchor-query answer.
+/// **no `sn`** — which is why both are optional.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct QueryMetadata {
     /// Identifier prefix being queried.
@@ -625,7 +604,7 @@ mod tests {
     #[test]
     fn an_undecidable_outcome_is_refused() {
         for document in [
-            // `done` with no result at all: the shape upstream's own test mock returns.
+            // `done` with no result at all.
             r#"{"name":"a","done":true}"#,
             // Both a result and a failure.
             r#"{"name":"a","response":{},"error":{"code":1,"message":"m"},"done":true}"#,
@@ -719,18 +698,15 @@ mod tests {
         assert_eq!(metadata.sn, 3);
         assert_eq!(serde_json::to_string(&operation)?, pending);
 
-        // The schema's `{pre, sn}` is never sent here.
+        // `{pre, sn}` is refused.
         assert!(serde_json::from_str::<SubmitMetadata>(r#"{"pre":"EABC","sn":3}"#).is_err());
         Ok(())
     }
 
     #[test]
     fn an_anchor_query_echoes_the_callers_seal_and_no_sequence() -> Result<(), Box<dyn Error>> {
-        // The exact shape a live KERIA 1.0.1 answered the first anchor query driven against a
-        // deployment. The metadata is the caller's request copied
-        // verbatim: the anchor is the caller's own `{i, s, d}` seal, not the schema's
-        // `{pre, sn, d}` shape, and there is no `sn` at all. Typing `anchor` as `Anchor` alone
-        // and `sn` as required made this body undecodable.
+        // The metadata is the caller's request copied verbatim: the anchor is the caller's own
+        // `{i, s, d}` seal, and there is no `sn` at all.
         let answer = r#"{"name":"query.EHS5.EAUv","metadata":{"pre":"EHS5","anchor":{"i":"EAUv","s":"0","d":"EAUv"}},"done":false,"error":null,"response":null}"#;
         let operation: QueryOperation = serde_json::from_str(answer)?;
         let metadata = operation.metadata.ok_or("the anchor query carried no metadata")?;
@@ -742,7 +718,7 @@ mod tests {
         assert_eq!(seal.sequence_number, "0");
         assert_eq!(seal.digest, "EAUv");
 
-        // The schema's own shape still decodes, and the two are disjoint: one requires `pre` and
+        // `{pre, sn, d}` still decodes, and the two are disjoint: one requires `pre` and
         // `sn`, the other requires `s`.
         let schema_shaped = r#"{"name":"query.EHS5","metadata":{"pre":"EHS5","sn":1,"anchor":{"pre":"EABC","sn":1,"d":"EAB"}},"done":false}"#;
         let operation: QueryOperation = serde_json::from_str(schema_shaped)?;
@@ -794,7 +770,7 @@ mod tests {
             Some("EREG")
         );
 
-        // The schema's `{pre, sn, d}` is never sent here.
+        // `{pre, sn, d}` is refused.
         assert!(serde_json::from_str::<RegistryResponse>(r#"{"anchor":{"pre":"EABC","sn":1,"d":"EAB"}}"#).is_err());
         Ok(())
     }
@@ -813,7 +789,7 @@ mod tests {
         assert_eq!(anchor.sequence_number, "1");
         assert_eq!(anchor.identifier, metadata.pre);
 
-        // KERIA echoes the event without checking its ilk, and an `estOnly` delegator must rotate.
+        // An `estOnly` delegator must rotate, so the approving event may be a `rot`.
         let rotated = r#"{"pre":"EABC","teepre":"ETEE","anchor":{"v":"KERI10JSON000_","t":"rot","d":"EROT","i":"EABC","s":"1","p":"EICP","kt":"1","k":["DAA"],"nt":"1","n":["EAA"],"bt":"0","br":[],"ba":[],"a":[]}}"#;
         let metadata: DelegatorMetadata = serde_json::from_str(rotated)?;
         assert!(matches!(metadata.anchor, Some(KeyEvent::Rotation(_))));

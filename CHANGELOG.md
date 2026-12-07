@@ -35,20 +35,19 @@
 
 - `RegistryMetadata.anchor` and `RegistryResponse.anchor` are now `EventSeal`, not `Anchor`. KERIA sends
   the registry's `{i, s, d}` seal there, so a real registry operation failed to decode with ``missing field `pre` ``.
-  The schema's `{pre, sn, d}` is now refused, and `RegistryMetadata` writes `anchor` before `depends`, as KERIA does.
+  `{pre, sn, d}` is now refused, and `RegistryMetadata` writes `anchor` before `depends`, as KERIA does.
 - `UnbackedCredentialState.anchor` and `BackedCredentialState.anchor` are now `StatusAnchor`, not `Seal`. KERIA sends
   `s` as a number there, so a real credential or credential status failed to decode with ``invalid type: integer``.
-  The schema's string `s` is now refused.
+  A string `s` is now refused.
 - `IssuanceEvent` is now an enum of `UnbackedIssuance` and `BackedIssuance`, not a struct, so what both share is read
   through its accessors. A `bis` issuance carries `ii` and `ra` rather than `ri`, so a credential from a registry with
-  backers failed to decode with ``missing field `ri` ``. The schema's `bis` with `ri` is now refused.
+  backers failed to decode with ``missing field `ri` ``. A `bis` with `ri` is now refused.
 - `MultisigRevocationEmbed.rev` is now `RevocationEvent`, not `RevocationRecord`, which accepted only `rev`, so a
   revocation proposal for a registry with backers failed to decode.
 - `OobiOperation` now completes with `ResolvedOobi`, not `KeyState`. KERIA answers `{oobi}` when it knows no controller
   for the OOBI, so resolving an OOBI for a credential schema failed to decode with ``missing field `i` ``.
-- `SubmitMetadata` is now a struct of `alias` and `sn`, not an alias of `LogPositionMetadata`. KERIA writes `alias` in
-  place of `pre`, so a real submit operation failed to decode with ``missing field `pre` ``. The schema's `{pre, sn}` is
-  now refused.
+- `SubmitMetadata` is now a struct of `alias` and `sn`, not an alias of `LogPositionMetadata`. KERIA writes `alias`
+  there, so a real submit operation failed to decode with ``missing field `pre` ``. `{pre, sn}` is now refused.
 - `Threshold::Clause` and `Threshold::Clauses` now hold `ThresholdWeight`, not `String`. keripy writes nested weights
   such as `[{"1/2":["1/2","1/2"]},"1/2"]`, so any key event or key state with such a threshold failed to decode.
 - `DelegatorMetadata.anchor` is now `Option<KeyEvent>`, not `Option<Anchor>`. KERIA echoes the approving

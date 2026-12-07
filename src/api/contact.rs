@@ -10,11 +10,10 @@ use serde_json::{Map, Value};
 
 /// A role one identifier authorizes another to play.
 ///
-/// The schema is inconsistent about this: an OOBI's role is a nine-value enum while an end role's
-/// is a bare string. KERI's role registry is extensible, so [`Role::Other`] carries anything else
-/// rather than failing — the alternative would be a client that cannot read a contact because a
-/// newer agent knows one more role than it does. The nine named variants are the ones the schema
-/// declares, in declaration order.
+/// The nine named variants are the ones the schema declares, in declaration order. KERI's role
+/// registry is extensible, so [`Role::Other`] carries anything else rather than failing — the
+/// alternative would be a client that cannot read a contact because a newer agent knows one more
+/// role than it does.
 ///
 /// ```
 /// use keria_types::api::Role;
@@ -312,8 +311,7 @@ pub struct EndRole {
     pub cid: String,
     /// The role.
     ///
-    /// The schema types this a bare string while typing an OOBI's role as an enum; both are [`Role`]
-    /// here, which reads an unnamed role rather than refusing it.
+    /// An unnamed role is read rather than refused.
     pub role: Role,
     /// Identifier prefix receiving the role, wire label `eid`.
     pub eid: String,

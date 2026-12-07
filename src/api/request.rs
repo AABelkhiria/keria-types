@@ -8,21 +8,21 @@
 //!
 //! # Required fields
 //!
-//! A field is required where KERIA refuses or fails without it, and optional where KERIA reads it
-//! only when present. Where KERIA picks between alternatives, the record holds each as an option
-//! and a method names the one KERIA would pick: [`IdentifierEvent::action`],
-//! [`KeeperParams::chosen`], [`ReEncryptedKeys::kind`].
+//! A field is required where KERIA needs it, and optional where KERIA reads it only when present.
+//! Where KERIA picks between alternatives, the record holds each as an option and a method names
+//! the one KERIA would pick: [`IdentifierEvent::action`], [`KeeperParams::chosen`],
+//! [`ReEncryptedKeys::kind`].
 //!
-//! A key-manager block is a [`Block`]: KERIA reads it only on the routes that store it, so one
-//! that does not fit its record is kept as sent rather than refusing the body.
+//! A key-manager block is a [`Block`]: one that does not fit its record is kept as sent rather
+//! than refusing the body.
 //!
-//! Outside a block, a body that repeats a field is refused; KERIA takes the last occurrence.
+//! Outside a block, a body that repeats a field is refused.
 //!
 //! # Unknown fields
 //!
 //! | Record | Unknown fields |
 //! |---|---|
-//! | [`SaltyParams`], [`RandyParams`] | not that record: KERIA passes the block on as named arguments and fails on a name it does not know, so the block is kept as [`Block::Unread`] |
+//! | [`SaltyParams`], [`RandyParams`] | not that record: the block is kept as [`Block::Unread`] |
 //! | [`ExternParams`], [`OpenObject`], [`MemberHab`] | kept |
 //! | every other record | ignored |
 
@@ -169,7 +169,7 @@ impl RandyParams {
     }
 }
 
-/// The local member's identifier record inside a `group` block. KERIA reads `prefix` only.
+/// The local member's identifier record inside a `group` block.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 pub struct MemberHab {
     /// The member's identifier prefix.
@@ -199,8 +199,7 @@ pub struct ExternParams(pub Map<String, Value>);
 
 /// One key-manager block: read into its record, or kept as sent when it does not fit one.
 ///
-/// KERIA reads a block only on the routes that store it, so a body is not refused for a block
-/// that is malformed.
+/// A body is not refused for a block that is malformed.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum Block<T> {
@@ -222,7 +221,7 @@ impl<T> Block<T> {
 
 impl<'de, T: DeserializeOwned> Deserialize<'de> for Block<T> {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        // Through a value, so a repeated field takes its last occurrence, as it does in KERIA.
+        // Through a value, so a repeated field takes its last occurrence.
         let value = Value::deserialize(deserializer)?;
         Ok(T::deserialize(&value).map_or(Self::Unread(value), Self::Read))
     }
@@ -321,13 +320,13 @@ pub struct Boot {
     pub icp: RawEvent,
     /// The controller's indexed signature over it.
     pub sig: String,
-    /// Sent by signify clients; KERIA does not read it.
+    /// The controller's derivation path stem.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stem: Option<String>,
-    /// Sent by signify clients; KERIA does not read it.
+    /// The controller's key-pair index.
     #[serde(rename = "pidx", default, skip_serializing_if = "Option::is_none")]
     pub key_pair_index: Option<u32>,
-    /// Sent by signify clients; KERIA does not read it.
+    /// The controller's stretching tier.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tier: Option<String>,
 }
@@ -409,7 +408,7 @@ pub struct CreateIdentifier {
     pub icp: RawEvent,
     /// Signatures over it.
     pub sigs: Vec<String>,
-    /// Sent by signify clients for a delegated identifier; KERIA does not read it.
+    /// The proxy of a delegated identifier.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub proxy: Option<String>,
     /// Signing members; required with a `group` block.
@@ -515,7 +514,7 @@ pub struct SignedReply {
     pub sigs: Vec<String>,
 }
 
-/// `POST /oobis`: an OOBI to resolve. KERIA needs `url`; `rpy` alone is answered 501.
+/// `POST /oobis`: an OOBI to resolve.
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 pub struct ResolveOobi {
     /// The OOBI URL.
@@ -677,7 +676,7 @@ pub struct MultisigRequest {
 /// `POST /identifiers/{name}/multisig/join`: join a group through its rotation.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 pub struct JoinGroup {
-    /// Sent by signify clients; KERIA does not read it.
+    /// The topic.
     #[serde(rename = "tpc", default, skip_serializing_if = "Option::is_none")]
     pub topic: Option<String>,
     /// The group's rotation event.
@@ -767,11 +766,11 @@ impl Default for ListRange {
 }
 
 impl ListRange {
-    /// Reads a `Range` header value such as `aids=0-9` the way KERIA does.
+    /// Reads a `Range` header value such as `aids=0-9`.
     ///
-    /// Anything KERIA cannot read gives the default, 0 to 9. KERIA removes every leading and
-    /// trailing character found in `<unit>=` rather than the prefix alone, and reads the bounds
-    /// as Python integers; a bound outside `i64` gives the default here.
+    /// Anything unreadable gives the default, 0 to 9. Every leading and trailing character found
+    /// in `<unit>=` is removed, and the bounds are read as Python integers; a bound outside `i64`
+    /// gives the default.
     #[must_use]
     pub fn parse(header: &str, unit: &str) -> Self {
         let default = Self::default();

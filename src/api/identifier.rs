@@ -4,13 +4,10 @@
 //!
 //! A multisig group identifier exists locally before its inception is complete: the members are
 //! still collecting one another's signatures, so the group has a name, a prefix, and key-manager
-//! state, but no key state. Upstream models that with two type aliases over one schema — `HabState`
-//! when `state` is present and `PendingHabState` when it is not — plus an `isAccepted` type guard
-//! and a `requireKeyState` helper that throws.
+//! state, but no key state.
 //!
-//! Here it is one enum. [`Hab::Accepted`] owns the key state, so reading it is a `match` rather
-//! than a guard, and the throw has nothing to be: there is no value from which key state can be
-//! demanded and be absent.
+//! [`Hab`] is one enum over both. [`Hab::Accepted`] owns the key state, so reading it is a `match`:
+//! there is no value from which key state can be demanded and be absent.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -100,9 +97,8 @@ pub struct RandyState {
 pub struct GroupState {
     /// The local member identifier participating in the group, wire label `mhab`.
     ///
-    /// The schema types this as the full habitat record, which would admit a member whose own
-    /// inception is still pending. Upstream narrows it by hand to the accepted form, because a
-    /// member must be fully inceptioned before it can sign for the group; that narrowing is kept.
+    /// Always the accepted form: a member must be fully inceptioned before it can sign for the
+    /// group.
     #[serde(rename = "mhab")]
     pub member: AcceptedHab,
     /// Current signing keys of every group member.
@@ -165,19 +161,14 @@ impl KeyManagerState {
 
 /// A witness index as an agent writes it.
 ///
-/// The reference's generated schema declares `windexes` a `string[]`, and a live KERIA 1.0.1
-/// writes JSON numbers — `"windexes": [0, 1, 2]` — found the first time a *witnessed*
-/// identifier's record reached this decoder from a real agent; every checked-in
-/// fixture carries the empty list, where the two spellings cannot disagree. The reference never
-/// notices, because it casts the record instead of decoding it. Both spellings are accepted here
-/// and neither is rewritten into the other, exactly as
-/// [`EchoedSequence`](crate::api::EchoedSequence) keeps a sequence number's spelling.
+/// A JSON number or a JSON string. Both are accepted and neither is rewritten into the other,
+/// exactly as [`EchoedSequence`](crate::api::EchoedSequence) keeps a sequence number's spelling.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum WitnessIndex {
-    /// A JSON number, which is what a live KERIA writes.
+    /// A JSON number.
     Number(u64),
-    /// A JSON string, which is what the reference's generated schema declares.
+    /// A JSON string.
     Text(String),
 }
 
@@ -258,8 +249,6 @@ impl Hab {
     }
 
     /// Returns the key state, or `None` while inception is still pending.
-    ///
-    /// This replaces upstream's `requireKeyState`, which throws instead.
     #[must_use]
     pub const fn key_state(&self) -> Option<&KeyState> {
         match self {
@@ -436,9 +425,7 @@ mod tests {
     /// The `HabState` literal the pinned `test/app/registry.test.ts` declares, with the key state
     /// it declares alongside it.
     const PENDING_SOURCE: &str = r#"{"name":"test-hab","prefix":"hab prefix","icp_dt":"2023-12-01T10:05:25.062609+00:00","transferable":false,"windexes":[],"randy":{"prxs":[],"nxts":[]}}"#;
-    /// The `KeyState` literal the same file declares, respelled in the schema's field order —
-    /// upstream writes `s` and `d` first, which is a spelling the schema does not use and which
-    /// re-encoding therefore does not reproduce.
+    /// The `KeyState` literal the same file declares, respelled in the schema's field order.
     const KEY_STATE: &str = r#"{"i":"","s":"0","p":"","d":"a digest","f":"","dt":"","et":"","kt":"","k":[],"nt":"","n":[],"bt":"","b":[],"c":[],"ee":{"s":"","d":"","br":[],"ba":[]},"di":""}"#;
 
     fn accepted_source() -> String {
@@ -469,10 +456,7 @@ mod tests {
 
     #[test]
     fn witness_indexes_keep_the_spelling_they_arrived_as() -> Result<(), Box<dyn Error>> {
-        // A live KERIA 1.0.1 writes numbers, the reference's generated schema declares strings,
-        // and every checked-in fixture carries the empty list where the two cannot disagree —
-        // found with the first witnessed record to reach this decoder from a real agent. Both
-        // decode, and each re-encodes as it arrived.
+        // A number and a string both decode, and each re-encodes as it arrived.
         let numeric = PENDING_SOURCE.replace(r#""windexes":[]"#, r#""windexes":[0,1,2]"#);
         let hab: Hab = serde_json::from_str(&numeric)?;
         assert_eq!(
@@ -500,7 +484,7 @@ mod tests {
 
     #[test]
     fn a_witness_index_that_is_neither_spelling_is_refused() {
-        // A negative, a fraction, and a structure are none of the things either source declares.
+        // A negative, a fraction, and a structure are neither spelling.
         for value in ["-1", "1.5", "{}", "[[]]", "true"] {
             let source = PENDING_SOURCE.replace(r#""windexes":[]"#, &format!(r#""windexes":[{value}]"#));
             assert!(
