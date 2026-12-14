@@ -13,6 +13,7 @@
 
 - Require serde_json 1.0.157
 - A group in KERIA's identifier list decodes: its member carries no key state there.
+- `MemberEnds` leaves out a role it holds nothing for, as KERIA does, instead of writing it as `null`.
 
 ## [0.2.1] - 2026-12-02
 
