@@ -47,7 +47,7 @@ dbing.LMDBer.TempHeadDir = _HOME
 _lmdb_open = lmdb.open
 lmdb.open = lambda *args, **kwargs: _lmdb_open(*args, **{**kwargs, "sync": False, "metasync": False})
 
-GENERATED_ON = "2026-12-02"
+GENERATED_ON = "2026-12-14"
 REFERENCE_SHA = "928ce26a4dfcb802c0efa9b2810c53edd7920f59"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SALT = b"0123456789abcdef"
@@ -266,7 +266,7 @@ def built():
         ("challenge accepted", "PUT /challenges_verify/{source}", "PUT", f"/challenges_verify/{remote.pre}", None,
          {"said": prefix}, True),
         ("challenge response", "POST /challenges/{name}", "POST", f"/challenges/{ALIAS}", None,
-         {"exn": interaction.ked, "sig": interaction_sigs[0], "recipient": prefix}, True),
+         {"exn": interaction.ked, "sig": interaction_sigs[0], "recipient": [prefix]}, True),
         ("contact", "POST /contacts/{prefix}", "POST", f"/contacts/{remote.pre}", None,
          {"id": "ignored", "name": "a", "company": "b"}, True),
         ("contact with a nested value", "POST /contacts/{prefix}", "POST", f"/contacts/{remote.pre}", None,

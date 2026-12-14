@@ -8,6 +8,7 @@
 ### Changed
 
 - `GroupState::member` is a `Hab`, so a group member may come without its key state.
+- `RespondToChallenge::recipient` is a list of identifiers, which is what KERIA reads.
 - `Schema` requires only `$id`; its other fields are optional and fields it does not name are kept
   in `additional`, because KERIA serves a schema exactly as it was resolved.
 

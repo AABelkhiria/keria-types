@@ -3,7 +3,7 @@
 - Fixture schema: `v1`
 - Upstream: `https://github.com/WebOfTrust/keria.git`
 - Commit: `928ce26a4dfcb802c0efa9b2810c53edd7920f59` (0.4.1, on keripy 1.2.14)
-- Generated: 2026-12-02
+- Generated: 2026-12-14
 - Generator: `tools/requests_keria.py`
 - Binary fields: none.
 

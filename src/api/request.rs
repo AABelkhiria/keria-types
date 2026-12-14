@@ -712,8 +712,8 @@ pub struct RespondToChallenge {
     pub exn: RawEvent,
     /// The attached signature group.
     pub sig: String,
-    /// The challenger's identifier.
-    pub recipient: String,
+    /// The identifiers to deliver the response to; KERIA reads a list.
+    pub recipient: Vec<String>,
 }
 
 /// `POST /challenges_verify/{source}`: the words a response must have signed.
