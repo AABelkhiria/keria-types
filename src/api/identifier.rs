@@ -95,12 +95,10 @@ pub struct RandyState {
 /// State of a multisig group key manager.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 pub struct GroupState {
-    /// The local member identifier participating in the group, wire label `mhab`.
-    ///
-    /// Always the accepted form: a member must be fully inceptioned before it can sign for the
-    /// group.
+    /// The local member identifier participating in the group, wire label `mhab`. KERIA's
+    /// identifier list leaves out the member's key state, so it may be [`Hab::Pending`].
     #[serde(rename = "mhab")]
-    pub member: AcceptedHab,
+    pub member: Hab,
     /// Current signing keys of every group member.
     pub keys: Vec<String>,
     /// Digests committing to the next signing keys of every member, wire label `ndigs`.
@@ -557,7 +555,7 @@ mod tests {
     }
 
     #[test]
-    fn a_group_names_a_member_that_is_already_inceptioned() -> Result<(), Box<dyn Error>> {
+    fn a_group_names_its_member_with_or_without_key_state() -> Result<(), Box<dyn Error>> {
         let member = accepted_source();
         let group = format!(
             r#"{{"name":"multisig","prefix":"EGRP","icp_dt":"2023-12-01T10:05:25.062609+00:00","group":{{"mhab":{member},"keys":["DAA"],"ndigs":["EAA"]}}}}"#
@@ -566,15 +564,23 @@ mod tests {
         let KeyManagerState::Group(state) = &hab.common().key_manager else {
             return Err("a group record decoded as something else".into());
         };
-        assert_eq!(state.member.state.digest, "a digest");
+        assert_eq!(
+            state.member.key_state().map(|state| state.digest.as_str()),
+            Some("a digest")
+        );
         assert_eq!(state.keys, ["DAA"]);
         assert_eq!(serde_json::to_string(&hab)?, group);
 
-        // A member whose own inception is still pending cannot be a group member.
-        let pending_member = format!(
+        // KERIA's identifier list names the member without its key state.
+        let listed = format!(
             r#"{{"name":"multisig","prefix":"EGRP","icp_dt":"2023-12-01T10:05:25.062609+00:00","group":{{"mhab":{PENDING_SOURCE},"keys":[],"ndigs":[]}}}}"#
         );
-        assert!(serde_json::from_str::<Hab>(&pending_member).is_err());
+        let hab: Hab = serde_json::from_str(&listed)?;
+        let KeyManagerState::Group(state) = &hab.common().key_manager else {
+            return Err("a group record decoded as something else".into());
+        };
+        assert_eq!(state.member.key_state(), None);
+        assert_eq!(serde_json::to_string(&hab)?, listed);
         Ok(())
     }
 

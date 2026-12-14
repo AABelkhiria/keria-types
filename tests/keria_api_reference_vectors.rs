@@ -580,7 +580,8 @@ fn the_hand_written_key_state_aliases_are_accounted_for() -> Result<(), Box<dyn 
         .key_state_exports
         .get("GroupKeyState")
         .ok_or("keyState.ts no longer exports GroupKeyState")?;
-    // Upstream narrows the group's local member to the accepted form by hand; so does Rust.
+    // Upstream narrows the group's local member to the accepted form by hand. Rust does not:
+    // KERIA's identifier list leaves the member's key state out.
     assert!(group.contains("mhab: HabState"), "{group}");
     Ok(())
 }

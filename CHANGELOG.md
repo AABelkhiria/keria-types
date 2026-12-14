@@ -5,9 +5,14 @@
 
 ## [Unreleased]
 
+### Changed
+
+- `GroupState::member` is a `Hab`, so a group member may come without its key state.
+
 ### Fixed
 
 - Require serde_json 1.0.157
+- A group in KERIA's identifier list decodes: its member carries no key state there.
 
 ## [0.2.1] - 2026-12-02
 
