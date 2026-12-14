@@ -937,6 +937,20 @@ fn walk(shape: &Shape, named: &mut BTreeSet<String>, other: &mut BTreeSet<String
 /// spelling, which one Rust record covers.
 const VERSION_COLLAPSED_FIELDS: [(&str, &str); 2] = [("EXN_V_1", "rp"), ("EXN_V_1", "e")];
 
+/// Fields the schema calls required that KERIA leaves out: it serves a credential schema exactly
+/// as it was resolved, so only `$id` is sure to be there.
+const KERIA_OPTIONAL_FIELDS: [(&str, &str); 9] = [
+    ("Schema", "$schema"),
+    ("Schema", "title"),
+    ("Schema", "description"),
+    ("Schema", "type"),
+    ("Schema", "credentialType"),
+    ("Schema", "version"),
+    ("Schema", "properties"),
+    ("Schema", "additionalProperties"),
+    ("Schema", "required"),
+];
+
 #[test]
 fn the_schema_catalogue_uses_only_the_shapes_this_port_models() -> Result<(), Box<dyn Error>> {
     let fixture = fixture()?;
@@ -1007,7 +1021,10 @@ fn a_field_is_optional_in_rust_exactly_when_the_schema_says_so() -> Result<(), B
             let collapsed = VERSION_COLLAPSED_FIELDS
                 .iter()
                 .any(|(schema, name)| *schema == document.schema && *name == field.name);
-            let expected_optional = field.optional || admits_null(&field.declared) || collapsed;
+            let served = KERIA_OPTIONAL_FIELDS
+                .iter()
+                .any(|(schema, name)| *schema == document.schema && *name == field.name);
+            let expected_optional = field.optional || admits_null(&field.declared) || collapsed || served;
 
             assert_eq!(
                 outcome.is_ok(),

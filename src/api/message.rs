@@ -199,35 +199,44 @@ pub struct Anchor {
 
 /// A JSON Schema document describing a credential type.
 ///
-/// `properties` stays untyped because JSON Schema is itself an open vocabulary; validating a
-/// credential against it is out of this crate's scope.
+/// KERIA serves a schema as it was resolved, so only `$id` is always present and fields it does
+/// not name are kept in `additional`. `properties` stays untyped because JSON Schema is itself an
+/// open vocabulary; validating a credential against it is out of this crate's scope.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 pub struct Schema {
     /// Schema identifier, wire label `$id`.
     #[serde(rename = "$id")]
     pub id: String,
     /// Meta-schema this document conforms to, wire label `$schema`.
-    #[serde(rename = "$schema")]
-    pub meta_schema: String,
+    #[serde(rename = "$schema", default, skip_serializing_if = "Option::is_none")]
+    pub meta_schema: Option<String>,
     /// Human-readable title.
-    pub title: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
     /// Human-readable description.
-    pub description: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
     /// JSON Schema type, normally `object`.
-    #[serde(rename = "type")]
-    pub schema_type: String,
+    #[serde(rename = "type", default, skip_serializing_if = "Option::is_none")]
+    pub schema_type: Option<String>,
     /// Credential type this schema defines.
-    #[serde(rename = "credentialType")]
-    pub credential_type: String,
+    #[serde(rename = "credentialType", default, skip_serializing_if = "Option::is_none")]
+    pub credential_type: Option<String>,
     /// Schema version.
-    pub version: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
     /// Declared properties, left as JSON Schema.
-    pub properties: Map<String, Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub properties: Option<Map<String, Value>>,
     /// Whether the schema admits properties it does not declare.
-    #[serde(rename = "additionalProperties")]
-    pub additional_properties: bool,
+    #[serde(rename = "additionalProperties", default, skip_serializing_if = "Option::is_none")]
+    pub additional_properties: Option<bool>,
     /// Property names the schema requires.
-    pub required: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub required: Option<Vec<String>>,
+    /// Fields the schema has beyond those named above.
+    #[serde(flatten)]
+    pub additional: Map<String, Value>,
 }
 
 /// The attribute block of an ACDC credential.
@@ -1274,8 +1283,15 @@ mod tests {
         let document = r#"{"$id":"EBfd","$schema":"http://json-schema.org/draft-07/schema#","title":"Legal Entity","description":"vLEI","type":"object","credentialType":"LegalEntityvLEICredential","version":"1.0.0","properties":{},"additionalProperties":false,"required":["i"]}"#;
         let schema: Schema = serde_json::from_str(document)?;
         assert_eq!(schema.id, "EBfd");
-        assert!(!schema.additional_properties);
+        assert_eq!(schema.additional_properties, Some(false));
         assert_eq!(serde_json::to_string(&schema)?, document);
+
+        // KERIA serves a schema as resolved: fields may be missing and others may be added.
+        let bare = r#"{"$id":"EMYF","$schema":"http://json-schema.org/draft-07/schema#","title":"T","type":"object","credentialType":"T","properties":{},"additionalProperties":false,"zebra":1}"#;
+        let schema: Schema = serde_json::from_str(bare)?;
+        assert_eq!((schema.description.as_deref(), schema.required.as_ref()), (None, None));
+        assert_eq!(schema.additional.get("zebra"), Some(&Value::from(1)));
+        assert_eq!(serde_json::to_string(&schema)?, bare);
         Ok(())
     }
 }
