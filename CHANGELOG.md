@@ -3,11 +3,20 @@
 > Following [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 > and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.3.0] - 2026-12-14
+
+### Changed
+
+- `GroupState::member` is a `Hab`, so a group member may come without its key state.
+- `RespondToChallenge::recipient` is a list of identifiers, which is what KERIA reads.
+- `Schema` requires only `$id`; its other fields are optional and fields it does not name are kept
+  in `additional`, because KERIA serves a schema exactly as it was resolved.
 
 ### Fixed
 
 - Require serde_json 1.0.157
+- A group in KERIA's identifier list decodes: its member carries no key state there.
+- `MemberEnds` leaves out a role it holds nothing for, as KERIA does, instead of writing it as `null`.
 
 ## [0.2.1] - 2026-12-02
 

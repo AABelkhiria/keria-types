@@ -149,22 +149,31 @@ pub type RoleEndpoints = BTreeMap<String, BTreeMap<String, String>>;
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 pub struct MemberEnds {
     /// Agent endpoints.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub agent: Option<RoleEndpoints>,
     /// Controller endpoints.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub controller: Option<RoleEndpoints>,
     /// Witness endpoints.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub witness: Option<RoleEndpoints>,
     /// Registrar endpoints.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub registrar: Option<RoleEndpoints>,
     /// Watcher endpoints.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub watcher: Option<RoleEndpoints>,
     /// Judge endpoints.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub judge: Option<RoleEndpoints>,
     /// Juror endpoints.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub juror: Option<RoleEndpoints>,
     /// Peer endpoints.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub peer: Option<RoleEndpoints>,
     /// Mailbox endpoints.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mailbox: Option<RoleEndpoints>,
 }
 
@@ -392,7 +401,7 @@ mod tests {
     }
 
     #[test]
-    fn member_ends_keeps_every_declared_role_and_its_nulls() -> Result<(), Box<dyn Error>> {
+    fn member_ends_writes_only_the_roles_it_holds() -> Result<(), Box<dyn Error>> {
         let document = r#"{"agent":{"EAGT":{"http":"http://agent:3902/"}},"controller":null,"witness":null,"registrar":null,"watcher":null,"judge":null,"juror":null,"peer":null,"mailbox":null}"#;
         let ends: MemberEnds = serde_json::from_str(document)?;
         assert_eq!(
@@ -403,8 +412,11 @@ mod tests {
         );
         assert_eq!(ends.role(&Role::Witness), None);
         assert_eq!(ends.role(&Role::Other("notary".to_owned())), None);
-        // The nulls are written back, because the schema requires every field to be present.
-        assert_eq!(serde_json::to_string(&ends)?, document);
+        // KERIA leaves a role it holds nothing for out, so the nulls are not written back.
+        assert_eq!(
+            serde_json::to_string(&ends)?,
+            r#"{"agent":{"EAGT":{"http":"http://agent:3902/"}}}"#
+        );
         assert_eq!(MemberEnds::default().agent, None);
         Ok(())
     }
@@ -432,9 +444,8 @@ mod tests {
 
     #[test]
     fn the_remaining_contact_records_round_trip() -> Result<(), Box<dyn Error>> {
-        let ends = r#"{"agent":null,"controller":null,"witness":null,"registrar":null,"watcher":null,"judge":null,"juror":null,"peer":null,"mailbox":null}"#;
-        let members = format!(r#"{{"signing":[{{"aid":"EMEM","ends":{ends}}}],"rotation":[]}}"#);
-        let group: GroupMember = serde_json::from_str(&members)?;
+        let members = r#"{"signing":[{"aid":"EMEM","ends":{"controller":{"EMEM":{"http":"http://member:5642/"}}}}],"rotation":[]}"#;
+        let group: GroupMember = serde_json::from_str(members)?;
         assert_eq!(group.signing.len(), 1);
         assert_eq!(group.signing.first().map(|record| record.aid.as_str()), Some("EMEM"));
         assert_eq!(serde_json::to_string(&group)?, members);
